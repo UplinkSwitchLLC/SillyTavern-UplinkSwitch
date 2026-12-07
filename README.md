@@ -13,10 +13,10 @@ SillyTavern → Extensions → Install extension → `https://github.com/UplinkS
 3. Pick a model. The list comes live from `https://api.uplinkswitch.com/v1/models`.
 
 ## What it changes
-Nothing outside the connection: it registers a Custom (OpenAI-compatible) provider and never stores or reads your key itself.
+Nothing outside the connection. It registers a Custom (OpenAI-compatible) provider. The extension's code never reads or stores your key: SillyTavern's own key picker keeps it, and SillyTavern sends it only to the endpoint above (`https://api.uplinkswitch.com/v1`).
 
 ## Tested
-The provider definition is validated and registered by SillyTavern's own `custom-providers.js` (staging branch, December 2026) in a Node load test, and the endpoint answers chat, streaming and tool calls.
+A Node load test registers the provider through SillyTavern's own `custom-providers.js` from the `staging` branch (the same validation SillyTavern runs), checks the endpoint, model list mode and key policy, and unregisters it. The three suggested model IDs are listed by `/v1/models`, and the endpoint answers chat, streaming and tool calls.
 
 ## Support
 https://uplinkswitch.ai/contact · Setup guide: https://uplinkswitch.ai/guides/sillytavern
