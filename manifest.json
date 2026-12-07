@@ -1,8 +1,8 @@
 {
-    "display_name": "Example provider (OpenAI)",
-    "author": "SillyTavern",
+    "display_name": "UplinkSwitch provider",
+    "author": "Uplink Switch LLC",
     "version": "1.0.0",
-    "homePage": "https://github.com/SillyTavern/Extension-ProviderExample",
+    "homePage": "https://github.com/UplinkSwitchLLC/SillyTavern-UplinkSwitch",
     "js": "index.js",
     "loading_order": 100,
     "auto_update": true,

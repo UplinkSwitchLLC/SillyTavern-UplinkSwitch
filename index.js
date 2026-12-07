@@ -1,14 +1,13 @@
 /**
- * Example provider extension for SillyTavern.
+ * UplinkSwitch provider for SillyTavern.
  *
- * It adds a named provider to the Chat Completion source list, in the "Custom Providers" group.
- * Under the hood it is a Custom (OpenAI-compatible) connection with your defaults filled in.
- * The extension only describes the connection. It never connects on its own and never stores or
- * reads a key: the user picks the provider, chooses a key and clicks Connect.
+ * Adds "UplinkSwitch" to the Chat Completion source list, in the "Custom Providers" group.
+ * Under the hood it is a Custom (OpenAI-compatible) connection to https://api.uplinkswitch.com/v1
+ * with the model list read from /v1/models. The extension only describes the connection. It never
+ * connects on its own and never stores or reads a key: the user picks the provider, chooses a key and
+ * clicks Connect.
  *
- * To make your own: fork this repository and edit the blocks marked CUSTOMIZE. Blocks 1 to 3 are enough
- * for most services. Blocks 4 to 6 are for a service that needs the request or the settings adjusted.
- * OpenAI is used here because it is the reference implementation of the API. It is an example, not a recommendation.
+ * Forked from SillyTavern/Extension-ProviderExample (AGPL-3.0). Only the blocks marked CUSTOMIZE differ.
  */
 
 /* global SillyTavern */
@@ -25,28 +24,27 @@
 // ===== CUSTOMIZE 1: identity ================================================
 // A short id for your provider: lowercase letters, digits and dashes. Do not change it after release,
 // saved connections refer to it.
-const PROVIDER_ID = 'openai-example';
+const PROVIDER_ID = 'uplinkswitch';
 // The name users see in the source list.
-const PROVIDER_LABEL = 'OpenAI (example extension)';
+const PROVIDER_LABEL = 'UplinkSwitch';
 
 // ===== CUSTOMIZE 2: connection ==============================================
 /** @type {CustomProviderDefaults} */
 const CONNECTION = {
     // The API root. Without /chat/completions, without a key, without a query string.
-    custom_url: 'https://api.openai.com/v1',
+    custom_url: 'https://api.uplinkswitch.com/v1',
 
     // Everything below is optional. Remove what you do not need.
 
     // Model that is preselected. Leave empty to let the user choose.
-    custom_model: '',
+    custom_model: 'glm-5.3-uncensored',
     // Extra request headers as YAML. Not for keys: those always come from the user's key picker.
-    custom_include_headers: '',
-    // Body fields the server removes from every request, as a YAML list.
-    // Use it for anything your service rejects. OpenAI's current models reject 'max_tokens'.
-    custom_exclude_body: '- max_tokens',
+    // These two name the app, so UplinkSwitch can show SillyTavern on its public apps page.
+    custom_include_headers: 'X-Title: SillyTavern\nHTTP-Referer: https://sillytavern.app',
+    // Body fields the server removes from every request, as a YAML list. UplinkSwitch accepts
+    // SillyTavern's standard Chat Completion fields, so nothing is removed.
+    custom_exclude_body: '',
     // Body fields the server adds to every request, or overwrites, as YAML.
-    // Use it for fixed values, e.g. 'max_completion_tokens: 4096'. Empty here, because block 5 below
-    // sends the user's own response length instead of a fixed number.
     custom_include_body: '',
     // How the prompt is reshaped before sending: '', 'merge', 'merge_tools', 'semi', 'semi_tools',
     // 'strict', 'strict_tools' or 'single'. Leave empty unless your service rejects the default.
@@ -61,8 +59,9 @@ const MODELS = {
     mode: 'discover',
     // Optional: models offered before the first connection. label is optional.
     suggestions: [
-        { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol' },
-        { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
+        { id: 'glm-5.3-uncensored', label: 'GLM 5.3 Uncensored' },
+        { id: 'deepseek-v4.1-flash-1017-uncensored', label: 'DeepSeek V4.1 Flash Uncensored' },
+        { id: 'kimi-k3.1-pro-uncensored', label: 'Kimi K3.1 Pro Uncensored' },
     ],
 };
 
@@ -77,9 +76,9 @@ const AUTH = { mode: 'bearer', required: true };
 
 // Optional links and a one-line hint shown next to the provider.
 const LINKS = {
-    documentationUrl: 'https://developers.openai.com/api/docs',
-    supportUrl: 'https://help.openai.com/',
-    note: 'Create an API key in the OpenAI dashboard.',
+    documentationUrl: 'https://uplinkswitch.ai/guides/sillytavern',
+    supportUrl: 'https://uplinkswitch.ai/contact',
+    note: 'Create an API key at uplinkswitch.ai (Console, API keys).',
 };
 
 // ===== CUSTOMIZE 4: which SillyTavern settings your provider shows ==========
@@ -93,8 +92,8 @@ const LINKS = {
 // means you add its value to the request in block 5.
 /** @type {CustomProviderControls} */
 const CONTROLS = {
-    // Example: these two penalties are not offered for this provider.
-    hide: ['frequency_penalty', 'presence_penalty'],
+    // UplinkSwitch passes SillyTavern's standard sampler settings through, so none are hidden.
+    hide: [],
     show: [],
 };
 
@@ -105,40 +104,18 @@ const CONTROLS = {
  * @param {object} request The Chat Completion request SillyTavern built
  * @param {object} settings This extension's saved settings (see block 6)
  */
+// eslint-disable-next-line no-unused-vars
 function adjustRequest(request, settings) {
-    // Rename: OpenAI's current models take the response length as 'max_completion_tokens'.
-    if (request.max_tokens !== undefined) {
-        request.max_completion_tokens = request.max_tokens;
-        delete request.max_tokens;
-    }
-
-    // Add a parameter SillyTavern has no setting for. Anything SillyTavern does not send by itself goes
-    // through the "Additional Parameters" body, which is YAML text.
-    if (settings.serviceTier !== 'auto') {
-        addBodyParameter(request, 'service_tier', settings.serviceTier);
-    }
+    // UplinkSwitch takes SillyTavern's requests as they are, so nothing is changed here.
 }
 
 // ===== CUSTOMIZE 6: your own settings =======================================
 // Inputs of your own, shown inside the provider card while your provider is selected.
 // Each one is saved with the extension's settings and handed to adjustRequest() above.
 // Remove the entries, or the whole block's content, if your service needs none.
-const DEFAULT_SETTINGS = {
-    serviceTier: 'auto',
-};
+const DEFAULT_SETTINGS = {};
 
-const OWN_INPUTS = [
-    {
-        key: 'serviceTier',
-        label: 'Service tier',
-        options: [
-            { value: 'auto', label: 'Automatic (do not send)' },
-            { value: 'default', label: 'Default' },
-            { value: 'flex', label: 'Flex (cheaper, slower)' },
-            { value: 'priority', label: 'Priority' },
-        ],
-    },
-];
+const OWN_INPUTS = [];
 
 // ===== You should not need to change anything below =========================
 
@@ -157,15 +134,6 @@ function getSettings() {
 /** Whether this provider is the connection that is selected right now. For the interface only, see onRequestReady(). */
 function isActive() {
     return Boolean(registration) && SillyTavern.getContext().customProviders.active() === registration.id;
-}
-
-/**
- * Adds one field to the request's "Additional Parameters" body for this request only.
- * The user's own Additional Parameters are kept and are not changed permanently.
- */
-function addBodyParameter(request, name, value) {
-    const line = `${name}: ${JSON.stringify(value)}`;
-    request.custom_include_body = [request.custom_include_body, line].filter(Boolean).join('\n');
 }
 
 /**
